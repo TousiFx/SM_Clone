@@ -17,7 +17,7 @@
     <p>message: <%= user.msg %></p>
     <p>to: <%= user.to %></p>
   </div>
-  <form action="/clone/<%= user._id %>/edit">
+  <form action="/clone/<%= user._id %>">
     <button>Edit</button>
   </form>
   <form method="POST" action="/clone/<%= user._id %>?_method=DELETE">

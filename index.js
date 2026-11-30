@@ -4,6 +4,7 @@ const mongoose = require("mongoose");
 const path = require("path");
 const User = require("./models/clone");
 const methodOverride = require("method-override");
+const ExpressError = require("./ExpressError");
 
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
@@ -27,10 +28,18 @@ app.get("/clone", async (req, res) => {
   let users = await User.find();
   res.render("index.ejs", { users });
 });
-app.get("/clone/:id/edit", async (req, res) => {
-  let { id } = req.params;
-  let user = await User.findById(id);
-  res.render("edit", { user });
+
+app.get("/clone/:id", async (req, res, next) => {
+  try {
+    let { id } = req.params;
+    let user = await User.findById(id);
+    if (!user) {
+      return next(new ExpressError(404, "User not found"));
+    }
+    res.render("edit", { user });
+  } catch (err) {
+    next();
+  }
 });
 app.put("/clone/:id", async (req, res) => {
   let { id } = req.params;
@@ -39,29 +48,33 @@ app.put("/clone/:id", async (req, res) => {
   res.redirect("/clone");
 });
 app.delete("/clone/:id", async (req, res) => {
-  let { id } = req.params;
-  await User.findByIdAndDelete(id);
-  res.redirect("/clone");
+  try {
+    let { id } = req.params;
+    await User.findByIdAndDelete(id);
+    res.redirect("/clone");
+  } catch (err) {
+    console.log(err);
+    res.status(500).send("Error saving chat");
+  }
 });
 app.get("/clone/new", (req, res) => {
   res.render("new");
 });
-app.post("/clone", (req, res) => {
-  let { from, to, msg } = req.body;
-  const newChat = new User({
-    from: from,
-    to: to,
-    msg: msg,
-  });
-  newChat
-    .save()
-    .then((res) => {
-      console.log(res);
-    })
-    .catch((err) => {
-      console.log(err);
+app.post("/clone", async (req, res) => {
+  try {
+    let { from, to, msg } = req.body;
+    const newChat = new User({
+      from: from,
+      to: to,
+      msg: msg,
     });
-  res.redirect("/clone");
+
+    await newChat.save();
+    res.redirect("/clone");
+  } catch (err) {
+    console.log(err);
+    res.status(500).send("Error saving chat");
+  }
 });
 
 app.listen(8080, () => {
