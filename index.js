@@ -14,69 +14,89 @@ app.use(methodOverride("_method"));
 
 main()
   .then(() => {
-    console.log("connection successfull");
+    console.log("connection successful");
   })
   .catch((err) => console.log(err));
+
 async function main() {
   await mongoose.connect("mongodb://127.0.0.1:27017/clone");
 }
 
+function asycWrap(fn) {
+  return function (req, res, next) {
+    fn(req, res, next).catch((err) => next(err));
+  };
+}
+
 app.get("/", (req, res) => {
-  res.send("page is woking");
-});
-app.get("/clone", async (req, res) => {
-  let users = await User.find();
-  res.render("index.ejs", { users });
+  res.send("page is working");
 });
 
-app.get("/clone/:id", async (req, res, next) => {
-  try {
+// Index Route
+app.get(
+  "/clone",
+  asycWrap(async (req, res) => {
+    let users = await User.find();
+    res.render("index.ejs", { users });
+  }),
+);
+
+// New Route (MUST come before /clone/:id)
+app.get("/clone/new", (req, res) => {
+  res.render("new");
+});
+
+// Create Route
+app.post(
+  "/clone",
+  asycWrap(async (req, res) => {
+    let { from, to, msg } = req.body;
+    const newChat = new User({ from, to, msg });
+    await newChat.save();
+    res.redirect("/clone");
+  }),
+);
+
+// Edit Route
+app.get(
+  "/clone/:id",
+  asycWrap(async (req, res, next) => {
     let { id } = req.params;
     let user = await User.findById(id);
     if (!user) {
       return next(new ExpressError(404, "User not found"));
     }
     res.render("edit", { user });
-  } catch (err) {
-    next();
-  }
-});
-app.put("/clone/:id", async (req, res) => {
-  let { id } = req.params;
-  let { msg } = req.body;
-  await User.findByIdAndUpdate(id, { msg }, { runValidators: true });
-  res.redirect("/clone");
-});
-app.delete("/clone/:id", async (req, res) => {
-  try {
+  }),
+);
+
+// Update Route
+app.put(
+  "/clone/:id",
+  asycWrap(async (req, res) => {
+    let { id } = req.params;
+    let { msg } = req.body;
+    await User.findByIdAndUpdate(id, { msg }, { runValidators: true });
+    res.redirect("/clone");
+  }),
+);
+
+// Delete Route
+app.delete(
+  "/clone/:id",
+  asycWrap(async (req, res) => {
     let { id } = req.params;
     await User.findByIdAndDelete(id);
     res.redirect("/clone");
-  } catch (err) {
-    console.log(err);
-    res.status(500).send("Error saving chat");
-  }
-});
-app.get("/clone/new", (req, res) => {
-  res.render("new");
-});
-app.post("/clone", async (req, res) => {
-  try {
-    let { from, to, msg } = req.body;
-    const newChat = new User({
-      from: from,
-      to: to,
-      msg: msg,
-    });
+  }),
+);
 
-    await newChat.save();
-    res.redirect("/clone");
-  } catch (err) {
-    console.log(err);
-    res.status(500).send("Error saving chat");
-  }
+// Custom Error-Handling Middleware
+app.use((err, req, res, next) => {
+  let { status = 500, message = "Something went wrong" } = err;
+  res.status(status).send(message);
 });
 
 app.listen(8080, () => {
-  console.log("port is listing to 8080");
+  console.log("port is listening on 8080");
 });
