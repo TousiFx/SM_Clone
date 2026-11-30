@@ -41,7 +41,7 @@ app.get(
   }),
 );
 
-// New Route (MUST come before /clone/:id)
+// New Route
 app.get("/clone/new", (req, res) => {
   res.render("new");
 });
