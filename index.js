@@ -90,6 +90,15 @@ app.delete(
     res.redirect("/clone");
   }),
 );
+//Print Error
+
+app.use((err, req, res, next) => {
+  if (err.name === "ValidationError") {
+    res.send("This Error Cause because of ValidationError");
+  } else {
+    next(err);
+  }
+});
 
 // Custom Error-Handling Middleware
 app.use((err, req, res, next) => {
